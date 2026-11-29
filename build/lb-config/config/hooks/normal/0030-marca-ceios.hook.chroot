@@ -1,19 +1,142 @@
 #!/bin/sh
-# CeiOS: identidad de marca (os-release, fondo de escritorio 1920x1080, logo)
+# CeiOS: identidad de marca en todo el sistema
+# (os-release, issue/motd, Calamares, icono del instalador, sesión LXQt, fondo)
 set -e
 
+# --- os-release (ID=debian se conserva por compatibilidad de herramientas) ---
 sed -i 's|^PRETTY_NAME=.*|PRETTY_NAME="CeiOS 0.1 (Tocororo)"|' /etc/os-release
+sed -i 's|^NAME=.*|NAME="CeiOS"|' /etc/os-release
 grep -q '^CEIOS_VERSION=' /etc/os-release || cat >> /etc/os-release <<'EOF'
 CEIOS_VERSION="0.1"
 CEIOS_CODENAME="Tocororo"
 HOME_URL="https://github.com/SamyOsiel/CeiOS"
 EOF
+
+# --- lsb-release ---
 if [ -f /etc/lsb-release ]; then
   sed -i 's|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION="CeiOS 0.1 (Tocororo)"|' /etc/lsb-release
+  sed -i 's|^DISTRIB_ID=.*|DISTRIB_ID=CeiOS|' /etc/lsb-release
 fi
 
-# Fondo: prefiere el PNG oficial ya compuesto (1920x1080), luego el del
-# usuario; si no hay ninguno, renderiza el emblema vectorial por defecto
+# --- consolas: identidad y credenciales a la vista ---
+cat > /etc/issue <<'EOF'
+
+CeiOS 0.1 «Tocororo» - Ciencia e Investigación OS
+
+Usuario de la sesión: investigador
+Contraseña:           ceios (el acceso al escritorio es automático)
+
+EOF
+cp /etc/issue /etc/issue.net
+echo 'CeiOS 0.1 «Tocororo» - Ciencia e Investigación OS' > /etc/motd
+
+# --- Calamares: branding CeiOS (el instalador ya no muestra Debian) ---
+mkdir -p /etc/calamares/branding/ceios
+cat > /etc/calamares/branding/ceios/branding.desc <<'EOF'
+---
+componentName: ceios
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+
+strings:
+    productName:         "CeiOS 0.1 «Tocororo»"
+    shortProductName:    "CeiOS"
+    version:             "0.1"
+    shortVersion:        "0.1"
+    versionedName:       "CeiOS 0.1 «Tocororo»"
+    shortVersionedName:  "CeiOS 0.1"
+    bootloaderEntryName: "CeiOS"
+
+images:
+    productLogo:         "ceios-logo.png"
+    productIcon:         "ceios-logo.png"
+    productWelcome:      "ceios-logo.png"
+
+slideshow:             "show.qml"
+slideshowAPIVersion:   2
+
+style:
+    sidebarBackground:    "#1e2a44"
+    sidebarText:          "#ffffff"
+    sidebarTextSelect:    "#c62828"
+EOF
+cat > /etc/calamares/branding/ceios/show.qml <<'EOF'
+import QtQuick 2.0;
+import calamares.slideshow 1.0;
+
+Presentation
+{
+    id: presentation
+
+    Timer {
+        interval: 20000
+        repeat: true
+        onTriggered: presentation.goToNextSlide()
+    }
+
+    Slide {
+        Image {
+            id: logo1
+            source: "ceios-logo.png"
+            width: 320; height: 320
+            fillMode: Image.PreserveAspectFit
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 40
+        }
+        Text {
+            anchors.horizontalCenter: logo1.horizontalCenter
+            anchors.top: logo1.bottom
+            text: qsTr("Bienvenido a la instalación de CeiOS 0.1 «Tocororo».<br/>"+
+                  "El resto del proceso es automático y tardará unos minutos.")
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+}
+EOF
+if [ -f /usr/share/ceios/assets/png/ceios-emblema-512.png ]; then
+  cp /usr/share/ceios/assets/png/ceios-emblema-512.png /etc/calamares/branding/ceios/ceios-logo.png
+fi
+
+# Lanzador del instalador: branding CeiOS + icono CeiOS + nombre en español
+if [ -f /usr/bin/install-debian ]; then
+  sed -i 's|^pkexec calamares$|pkexec calamares -b ceios|' /usr/bin/install-debian
+fi
+if [ -f /usr/share/applications/install-debian.desktop ]; then
+  if [ -f /usr/share/ceios/assets/png/ceios-emblema-512.png ]; then
+    cp /usr/share/ceios/assets/png/ceios-emblema-512.png /usr/share/pixmaps/ceios-instalador.png
+    ICONO=/usr/share/pixmaps/ceios-instalador.png
+  else
+    ICONO=install-debian
+  fi
+  sed -i -e 's|^Name=Install Debian$|Name=Instalar CeiOS|' \
+         -e "s|^Icon=.*|Icon=$ICONO|" \
+         -e 's|^Comment=.*|Comment=Instala CeiOS en tu equipo|' \
+         -e 's|^GenericName=.*|GenericName=Instalador de CeiOS|' \
+         /usr/share/applications/install-debian.desktop
+fi
+
+# --- Escritorio LXQt: fondo aplicado y selector de WM suprimido ---
+mkdir -p /etc/skel/.config/lxqt /etc/skel/.config/pcmanfm-qt/lxqt
+if [ ! -f /etc/skel/.config/lxqt/lxqt.conf ]; then
+  printf '[General]\nwindow_manager=openbox\ntheme=Frost\n' > /etc/skel/.config/lxqt/lxqt.conf
+else
+  grep -q '^window_manager=' /etc/skel/.config/lxqt/lxqt.conf || \
+    sed -i '/^\[General\]/a window_manager=openbox' /etc/skel/.config/lxqt/lxqt.conf
+fi
+cat > /etc/skel/.config/pcmanfm-qt/lxqt/settings.conf <<'EOF'
+[General]
+wallpaper=/usr/share/wallpapers/ceios/ceios-wallpaper-1920.png
+wallpaper_mode=fit
+wallpaper_color=#101820
+EOF
+
+# --- Fondo: prefiere el PNG oficial ya compuesto (1920x1080), luego el del
+# usuario; si no hay ninguno, renderiza el emblema vectorial por defecto ---
 mkdir -p /usr/share/wallpapers/ceios
 if [ -f /usr/share/wallpapers/ceios/ceios-wallpaper-1920.png ]; then
   : # ya lo trae build.sh
@@ -32,4 +155,4 @@ fi
 cp /usr/share/ceios/assets/ceios-logo.svg /usr/share/wallpapers/ceios/ceios-logo.svg 2>/dev/null || true
 cp /usr/share/ceios/assets/ceios-icon.svg /usr/share/icons/ceios-icon.svg 2>/dev/null || true
 
-echo "CeiOS: marca y fondo instalados."
+echo "CeiOS: marca, fondo, Calamares y sesión aplicados."
