@@ -4,9 +4,9 @@
   <img src="assets/branding/ceios-emblema.svg" alt="Emblema de CeiOS" width="180"/>
 </p>
 
-> **CeiOS** («Ciencia e Investigación OS») es una distribución Linux ligera basada en **Debian 12 (bookworm)** con escritorio **LXQt**, diseñada para científicos, estudiantes e investigadores que trabajan con equipos modestos. Objetivo de referencia: un Chromebook con **16 GB de disco y 2 GB de RAM**, dejando espacio real para trabajar.
+> **CeiOS** («Ciencia e Investigación OS») es una distribución GNU/Linux ligera con escritorio **LXQt**, diseñada para científicos, estudiantes e investigadores que trabajan con equipos modestos. Técnicamente se apoya en una base Debian estable, pero la identidad, el nombre y toda la experiencia de arranque e instalación son 100 % CeiOS. Objetivo de referencia: un Chromebook con **16 GB de disco y 2 GB de RAM**, dejando espacio real para trabajar.
 
-**Estado: v0.1 «Tocororo»** — ISO oficial compilada automáticamente por CI en cada actualización de `main`.
+**Estado: v0.1 «Tocororo»** — ISO oficial compilada automáticamente por CI en cada actualización de `main`, publicada en Releases y arrancada con éxito en VMWare (escritorio e instalador).
 
 ## Descargar la ISO oficial
 
@@ -20,6 +20,25 @@ La ISO se compila sola en GitHub Actions y se publica en la **release oficial**:
 También puedes descargarla como **artefacto** del workflow en la pestaña [Actions](https://github.com/SamyOsiel/CeiOS/actions) (requiere iniciar sesión en GitHub).
 
 [![Compilar ISO oficial de CeiOS](https://github.com/SamyOsiel/CeiOS/actions/workflows/build-iso.yml/badge.svg)](https://github.com/SamyOsiel/CeiOS/actions/workflows/build-iso.yml)
+
+## Credenciales de la sesión live
+
+| Dato | Valor |
+| --- | --- |
+| **Usuario** | `investigador` |
+| **Contraseña** | `ceios` |
+| Acceso al escritorio | Automático (auto-login, no pide contraseña) |
+| `sudo` / terminal root | Sin contraseña (`sudo` directo) |
+| Icono **«Instalar CeiOS»** | Arranca sin pedir contraseña (regla polkit incluida) |
+
+La sesión live crea el usuario `investigador` al arrancar y le fija la contraseña
+documentada `ceios` (puedes cambiarla con `passwd`). La contraseña solo se pide
+si cierras sesión o bloqueas la pantalla. Con `sudo` eres root sin contraseña.
+
+> **Nota:** si tu ISO fue descargada antes del 29/11/2026, esa versión aún no
+> fijaba la contraseña automáticamente. Si el instalador la pide, abre QTerminal
+> y ejecuta `sudo passwd investigador`; después usa esa contraseña.
+> La ISO actual de la release ya incluye todo esto.
 
 ## Características
 
@@ -60,7 +79,7 @@ También puedes descargarla como **artefacto** del workflow en la pestaña [Acti
 ```
 CeiOS/
 ├── build/                  Sistema de compilación de la ISO
-│   ├── Dockerfile          Entorno reproducible de compilación (Debian 12)
+│   ├── Dockerfile          Entorno reproducible de compilación (contenedor docker)
 │   ├── ci-prepare.sh       Regenera PNGs de marca y el fondo oficial
 │   ├── build.sh            Script principal (sincroniza + live-build)
 │   └── lb-config/          Configuración de live-build (auto, paquetes, hooks)
@@ -93,7 +112,7 @@ Cada `push` a `main` dispara la misma compilación en GitHub Actions y actualiza
 
 ## Hoja de ruta
 
-- **v0.1 «Tocororo»** — esqueleto reproducible (este repositorio).
+- **v0.1 «Tocororo»** — ISO oficial publicada: compilación reproducible por CI, arranque verificado en VMWare y splash, menú e instalador con marca CeiOS.
 - **v0.2** — primera ISO probada en QEMU con 2 GB de RAM y ajuste fino del tema.
 - **v0.3** — branding completo: GRUB, SDDM y Calamares con la paleta cubana.
 - **v0.4** — asistente gráfico de módulos y perfiles de investigación (bio, social, ingeniería).
