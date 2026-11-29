@@ -53,10 +53,13 @@ fi
 
 echo "==> [2/4] Configurando live-build"
 cd "$LB"
+# La limpieza va ANTES de lb config: lb clean --all borra .build/* incluido
+# el sello .build/config que exige lb build ("the following stage is
+# required to be done first: config" si falta).
+$SUDO lb clean --all >/dev/null 2>&1 || true
 sh auto/config
 
 echo "==> [3/4] Compilando (tarda 10-30 min según la red)"
-$SUDO lb clean --all >/dev/null 2>&1 || true
 rc=0
 $SUDO lb build 2>&1 | tee lb-build.log || rc=$?
 if [ "$rc" -ne 0 ]; then
