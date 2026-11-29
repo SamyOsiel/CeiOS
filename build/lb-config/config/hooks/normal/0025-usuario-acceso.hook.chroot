@@ -1,0 +1,50 @@
+#!/bin/sh
+# CeiOS: cuenta del sistema live — password documentado e instalador sin fricción
+set -e
+
+# 1) El instalador (Calamares, lanzado con pkexec) no debe pedir contraseña
+#    al usuario live — acción polkit exacta de Calamares
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/80-ceios-instalador.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+    if (action.id == "com.github.calamares.calamares.pkexec.run" &&
+        subject.isInGroup("sudo")) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+
+# 2) Sudo garantizado para el usuario live (live-config ya lo configura al
+#    arrancar; este fichero es una garantía adicional)
+echo 'investigador ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/10-ceios-live
+chmod 0440 /etc/sudoers.d/10-ceios-live
+
+# 3) Password documentado (investigador / ceios): live-config crea al usuario
+#    «investigador» sin contraseña en el primer arranque; este servicio la fija
+#    una sola vez (idempotente: solo si el usuario existe y no tiene password)
+cat > /usr/local/bin/ceios-primera-contrasena <<'EOF'
+#!/bin/sh
+# CeiOS: fija el password documentado del usuario live (solo la primera vez)
+if id -u investigador >/dev/null 2>&1 && passwd -S investigador 2>/dev/null | grep -q ' NP '; then
+    echo 'investigador:ceios' | chpasswd
+fi
+EOF
+chmod 0755 /usr/local/bin/ceios-primera-contrasena
+
+cat > /etc/systemd/system/ceios-primera-contrasena.service <<'EOF'
+[Unit]
+Description=CeiOS: password inicial del usuario live (investigador / ceios)
+After=live-config.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ceios-primera-contrasena
+
+[Install]
+WantedBy=multi-user.target
+EOF
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf ../ceios-primera-contrasena.service \
+    /etc/systemd/system/multi-user.target.wants/ceios-primera-contrasena.service
+
+echo "CeiOS: acceso listo (polkit + sudo + password de primer arranque)."
