@@ -1,7 +1,5 @@
 #!/bin/sh
 # CeiOS 0.1 «Tocororo» — configuración live-build (Debian 12 bookworm, amd64)
-# Nota: live-build 20230502 (bookworm) no tiene la opción --username; el usuario
-# del sistema live se define con live-config.username en --bootappend-live.
 lb config noauto \
     --architecture amd64 \
     --distribution bookworm \
@@ -10,6 +8,7 @@ lb config noauto \
     --debian-installer none \
     --bootappend-live "boot=live components quiet splash locales=es_ES.UTF-8 keyboard-layouts=es,us live-config.username=investigador live-config.user-fullname=Investigador" \
     --iso-application "CeiOS 0.1 - Ciencia e Investigacion OS" \
+    --iso-publisher "CeiOS Project; https://github.com/SamyOsiel/CeiOS" \
     --iso-volume "CeiOS-0.1-amd64" \
     --checksums sha256 \
     "${@}"
