@@ -40,6 +40,14 @@ si cierras sesión o bloqueas la pantalla. Con `sudo` eres root sin contraseña.
 > y ejecuta `sudo passwd investigador`; después usa esa contraseña.
 > La ISO actual de la release ya incluye todo esto.
 
+## Instalación sin internet
+
+El instalador funciona **100 % sin conexión**: GRUB y todas sus dependencias
+viajan dentro de la ISO en un repositorio apt propio y el sistema instalado es
+una copia exacta del sistema live. El icono **«Instalar CeiOS»** arranca sin
+pedir contraseña y sin red. Cuando el equipo recupere internet, `sources.list`
+queda apuntando a los repositorios estándar para actualizaciones futuras.
+
 ## Características
 
 - Apariencia moderna tipo **Windows 11**: tema GTK **Fluent** con acento **rojo** (colores cubanos), barra de tareas centrada, esquinas redondeadas y compositor ligero (picom).
@@ -80,13 +88,13 @@ si cierras sesión o bloqueas la pantalla. Con `sudo` eres root sin contraseña.
 CeiOS/
 ├── build/                  Sistema de compilación de la ISO
 │   ├── Dockerfile          Entorno reproducible de compilación (contenedor docker)
-│   ├── ci-prepare.sh       Regenera PNGs de marca y el fondo oficial
-│   ├── build.sh            Script principal (sincroniza + live-build)
-│   └── lb-config/          Configuración de live-build (auto, paquetes, hooks)
+│   ├── ci-prepare.sh       Regenera PNGs de marca, fondo y splash de arranque
+│   ├── build.sh            Script principal (sincroniza + repo interno + live-build)
+│   └── lb-config/          Configuración de live-build (auto, paquetes, hooks, bootloaders)
 ├── scripts/                Módulos de post-instalación y aplicaciones
 ├── theme/                  Configuración de escritorio incluida en la ISO
 │   └── includes.chroot/    (panel LXQt, fondo, sysctl, zram, entradas de menú)
-├── assets/                 Marca: emblema (rombo + estrella + laurel + bandera), icono y fondo
+├── assets/                 Marca: emblema (rombo + estrella + laurel + bandera), icono, splash y fondo
 ├── docs/                   Documentación técnica en español
 └── .github/workflows/      CI: compila la ISO en cada push y publica la release oficial
 ```
@@ -112,9 +120,9 @@ Cada `push` a `main` dispara la misma compilación en GitHub Actions y actualiza
 
 ## Hoja de ruta
 
-- **v0.1 «Tocororo»** — ISO oficial publicada: compilación reproducible por CI, arranque verificado en VMWare y splash, menú e instalador con marca CeiOS.
+- **v0.1 «Tocororo»** — ISO oficial publicada: compilación reproducible por CI, arranque verificado en VMWare, menú de arranque y splash con marca CeiOS, instalador Calamares con identidad CeiOS que funciona sin internet.
 - **v0.2** — primera ISO probada en QEMU con 2 GB de RAM y ajuste fino del tema.
-- **v0.3** — branding completo: GRUB, SDDM y Calamares con la paleta cubana.
+- **v0.3** — branding completo: SDDM y fondos con la paleta cubana.
 - **v0.4** — asistente gráfico de módulos y perfiles de investigación (bio, social, ingeniería).
 
 ## Licencia

@@ -1,5 +1,5 @@
 #!/bin/sh
-# CeiOS 0.1 «Tocororo» — configuración live-build (Debian 12 bookworm, amd64)
+# CeiOS 0.1 «Tocororo» — configuración live-build (rama estable bookworm, amd64)
 lb config noauto \
     --architecture amd64 \
     --distribution bookworm \
