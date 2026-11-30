@@ -30,6 +30,72 @@ EOF
 cp /etc/issue /etc/issue.net
 echo 'CeiOS 0.1 «Tocororo» - Ciencia e Investigación OS' > /etc/motd
 
+# --- Calamares: settings.conf propio con branding CeiOS ---
+# La marca se selecciona con la clave "branding" de settings.conf (en
+# Calamares 3.2 NO existe la opción de línea de comandos -b/--branding:
+# llegó en 3.3 y hacía que el instalador muriera sin mensaje al arrancar).
+# La secuencia de módulos es la oficial de calamares-settings-debian,
+# que funciona sin internet: unpackfs copia el squashfs y los paquetes
+# de GRUB se instalan desde el repositorio file: incluido en la ISO.
+mkdir -p /etc/calamares
+cat > /etc/calamares/settings.conf <<'EOF'
+# CeiOS — configuración de Calamares (secuencia oficial de Debian)
+---
+
+modules-search: [ local, /usr/lib/calamares/modules ]
+
+oem-setup: false
+disable-cancel: false
+disable-cancel-during-exec: false
+quit-at-end: false
+
+sequence:
+- show:
+  - welcome
+  - locale
+  - keyboard
+  - partition
+  - users
+  - summary
+
+- exec:
+  - partition
+  - mount
+  - unpackfs
+  - dpkg-unsafe-io
+  - sources-media
+  - machineid
+  - fstab
+  - locale
+  - keyboard
+  - localecfg
+  - users
+  - displaymanager
+  - networkcfg
+  - hwclock
+  - services-systemd
+  - bootloader-config
+  - grubcfg
+  - bootloader
+  - packages
+  - luksbootkeyfile
+  - plymouthcfg
+  - initramfscfg
+  - initramfs
+  - dpkg-unsafe-io-undo
+  - sources-media-unmount
+  - sources-final
+  - umount
+
+- show:
+  - finished
+
+branding: ceios
+
+prompt-install: false
+dont-chroot: false
+EOF
+
 # --- Calamares: branding CeiOS (el instalador ya no muestra Debian) ---
 mkdir -p /etc/calamares/branding/ceios
 cat > /etc/calamares/branding/ceios/branding.desc <<'EOF'
@@ -38,6 +104,8 @@ componentName: ceios
 
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
+windowExpanding: normal
+windowPlacement: center
 
 strings:
     productName:         "CeiOS 0.1 «Tocororo»"
@@ -47,6 +115,10 @@ strings:
     versionedName:       "CeiOS 0.1 «Tocororo»"
     shortVersionedName:  "CeiOS 0.1"
     bootloaderEntryName: "CeiOS"
+    productUrl:          "https://github.com/SamyOsiel/CeiOS"
+    supportUrl:          "https://github.com/SamyOsiel/CeiOS/issues"
+    knownIssuesUrl:      "https://github.com/SamyOsiel/CeiOS/issues"
+    releaseNotesUrl:     "https://github.com/SamyOsiel/CeiOS/releases/tag/v0.1-tocororo"
 
 images:
     productLogo:         "ceios-logo.png"
@@ -54,7 +126,7 @@ images:
     productWelcome:      "ceios-logo.png"
 
 slideshow:             "show.qml"
-slideshowAPIVersion:   2
+slideshowAPI:          2
 
 style:
     sidebarBackground:    "#1e2a44"
@@ -98,14 +170,44 @@ Presentation
 
 }
 EOF
+# El logo es obligatorio: Calamares aborta si una imagen del branding no existe.
 if [ -f /usr/share/ceios/assets/png/ceios-emblema-512.png ]; then
   cp /usr/share/ceios/assets/png/ceios-emblema-512.png /etc/calamares/branding/ceios/ceios-logo.png
+elif [ -f /usr/share/ceios/assets/ceios-emblema.svg ] && command -v rsvg-convert >/dev/null 2>&1; then
+  rsvg-convert -w 512 -h 512 /usr/share/ceios/assets/ceios-emblema.svg \
+    -o /etc/calamares/branding/ceios/ceios-logo.png
 fi
 
-# Lanzador del instalador: branding CeiOS + icono CeiOS + nombre en español
-if [ -f /usr/bin/install-debian ]; then
-  sed -i 's|^pkexec calamares$|pkexec calamares -b ceios|' /usr/bin/install-debian
+# Lanzador del instalador con diagnóstico visible: si Calamares no puede
+# arrancar, el error se muestra en pantalla en lugar de morir en silencio.
+cat > /usr/local/bin/ceios-instalador <<'EOF'
+#!/bin/sh
+# CeiOS: lanzador del instalador gráfico (Calamares)
+# - mueve el /etc/fstab obsoleto de live-build (igual que install-debian)
+# - permite a root usar la sesión X actual
+# - lanza calamares con pkexec (la regla polkit de CeiOS no pide contraseña)
+# - registra el error y lo muestra con zenity si el arranque falla
+LOG=/tmp/ceios-instalador.log
+: > "$LOG"
+sudo mv /etc/fstab /etc/fstab.orig.calamares 2>/dev/null || true
+xhost +si:localuser:root 2>/dev/null || true
+pkexec calamares >>"$LOG" 2>&1
+RC=$?
+xhost -si:localuser:root 2>/dev/null || true
+sudo mv /etc/fstab.orig.calamares /etc/fstab 2>/dev/null || true
+if [ "$RC" -ne 0 ]; then
+    {
+        echo "=== CeiOS: el instalador terminó con código $RC — $(date -R) ==="
+    } >> "$LOG"
+    zenity --error --title="CeiOS — Instalador" --width=640 \
+        --text="El instalador no pudo arrancar (código $RC).\n\nDetalle técnico:\n$(tail -n 12 "$LOG" 2>/dev/null)" \
+        >/dev/null 2>&1 || true
 fi
+exit "$RC"
+EOF
+chmod 0755 /usr/local/bin/ceios-instalador
+
+# Lanzador del escritorio: nombre e icono CeiOS, Exec=ceios-instalador
 if [ -f /usr/share/applications/install-debian.desktop ]; then
   if [ -f /usr/share/ceios/assets/png/ceios-emblema-512.png ]; then
     cp /usr/share/ceios/assets/png/ceios-emblema-512.png /usr/share/pixmaps/ceios-instalador.png
@@ -114,6 +216,7 @@ if [ -f /usr/share/applications/install-debian.desktop ]; then
     ICONO=install-debian
   fi
   sed -i -e 's|^Name=Install Debian$|Name=Instalar CeiOS|' \
+         -e 's|^Exec=.*|Exec=ceios-instalador|' \
          -e "s|^Icon=.*|Icon=$ICONO|" \
          -e 's|^Comment=.*|Comment=Instala CeiOS en tu equipo|' \
          -e 's|^GenericName=.*|GenericName=Instalador de CeiOS|' \
@@ -142,7 +245,7 @@ if [ -f /usr/share/wallpapers/ceios/ceios-wallpaper-1920.png ]; then
   : # ya lo trae build.sh
 elif [ -f /usr/share/ceios/assets/ceios-wallpaper-usuario.png ]; then
   cp /usr/share/ceios/assets/ceios-wallpaper-usuario.png \
-     /usr/share/wallpapers/ceios/ceios-wallpaper-1920.png
+    /usr/share/wallpapers/ceios/ceios-wallpaper-1920.png
 elif command -v rsvg-convert >/dev/null 2>&1; then
   rsvg-convert -w 1920 -h 1080 /usr/share/ceios/assets/ceios-wallpaper.svg \
     -o /usr/share/wallpapers/ceios/ceios-wallpaper-1920.png

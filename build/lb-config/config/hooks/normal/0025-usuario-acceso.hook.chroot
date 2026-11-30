@@ -25,8 +25,16 @@ chmod 0440 /etc/sudoers.d/10-ceios-live
 cat > /usr/local/bin/ceios-primera-contrasena <<'EOF'
 #!/bin/sh
 # CeiOS: fija el password documentado del usuario live (solo la primera vez)
-if id -u investigador >/dev/null 2>&1 && passwd -S investigador 2>/dev/null | grep -q ' NP '; then
-    echo 'investigador:ceios' | chpasswd
+# y garantiza su pertenencia al grupo sudo (la regla polkit del instalador
+# la necesita: subject.isInGroup("sudo"))
+if id -u investigador >/dev/null 2>&1; then
+    if passwd -S investigador 2>/dev/null | grep -q ' NP '; then
+        echo 'investigador:ceios' | chpasswd
+    fi
+    if ! id -nG investigador 2>/dev/null | grep -qw sudo; then
+        adduser investigador sudo 2>/dev/null || \
+            usermod -aG sudo investigador 2>/dev/null || true
+    fi
 fi
 EOF
 chmod 0755 /usr/local/bin/ceios-primera-contrasena
