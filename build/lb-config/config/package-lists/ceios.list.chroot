@@ -1,4 +1,5 @@
-# CeiOS — escritorio y aplicaciones base (Debian 12 bookworm)
+#!/bin/sh
+# CeiOS — escritorio y aplicaciones base (rama estable bookworm)
 
 # Escritorio LXQt (ligero, apariencia Windows 11 con tema Fluent)
 lxqt-core lxqt-panel lxqt-runner lxqt-config lxqt-session lxqt-notificationd
@@ -20,6 +21,9 @@ qpdfview mpv papirus-icon-theme zram-tools librsvg2-bin xdg-user-dirs
 
 # Instalador gráfico del sistema
 calamares calamares-settings-debian
+
+# Formatos de disco necesarios al instalar (ESP EFI y comprobaciones)
+dosfstools
 
 # Base
 sudo nano less bash-completion curl wget git unzip zip p7zip-full ca-certificates rsync
