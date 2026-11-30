@@ -59,6 +59,42 @@ cd "$LB"
 $SUDO lb clean --all >/dev/null 2>&1 || true
 sh auto/config
 
+echo "==> [2b] Repositorio apt mínimo dentro de la ISO (instala GRUB sin internet)"
+# El instalador de Debian (bootloader-config) hace apt-get install grub-*
+# en el SISTEMA DESTINO. Sin internet eso solo funciona si la ISO lleva un
+# repositorio apt propio: sources-media ya monta la ISO en el destino como
+# «deb [trusted=yes] file:/run/live/medium bookworm main», así que basta con
+# publicar dists/bookworm + pool en la raíz del sistema de ficheros de la ISO
+# (config/includes.binary se copia tal cual a la raíz por binary_includes).
+$SUDO apt-get update -qq
+REPO="$LB/config/includes.binary"
+rm -rf "$REPO"
+mkdir -p "$REPO/dists/bookworm/main/binary-amd64" "$REPO/pool/main"
+# Cierre recursivo completo de dependencias (sin recomendados ni conflictos):
+# así «apt-get -y install grub-pc|grub-efi-amd64» del instalador resuelve
+# siempre, aunque el destino no tenga ni una sola de esas librerías.
+( cd "$REPO/pool/main" && apt-get download $(
+    apt-cache depends --recurse --no-recommends --no-suggests \
+      --no-conflicts --no-breaks --no-replaces --no-enhances \
+      grub-pc grub-efi-amd64 efibootmgr ucf \
+      | grep '^\w' | sort -u ) )
+( cd "$REPO" && dpkg-scanpackages --arch amd64 pool \
+    > dists/bookworm/main/binary-amd64/Packages 2>/dev/null )
+gzip -9 -k -f "$REPO/dists/bookworm/main/binary-amd64/Packages"
+cat > "$REPO/dists/bookworm/Release" <<EOF
+Origin: CeiOS
+Label: CeiOS
+Suite: bookworm
+Codename: bookworm
+Date: $(date -u -R)
+Architectures: amd64
+Components: main
+Description: CeiOS - repositorio de instalacion (GRUB sin conexion)
+EOF
+( cd "$REPO" && apt-ftparchive release dists/bookworm \
+    >> dists/bookworm/Release 2>/dev/null )
+echo "    Paquetes del repo: $(ls "$REPO"/pool/main/*.deb 2>/dev/null | wc -l)"
+
 echo "==> [3/4] Compilando (tarda 10-30 min según la red)"
 rc=0
 $SUDO lb build 2>&1 | tee lb-build.log || rc=$?

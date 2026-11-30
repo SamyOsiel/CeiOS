@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     grub-pc-bin grub-efi-amd64-bin \
     syslinux-common syslinux-utils \
     mtools dosfstools \
+    apt-utils dpkg-dev \
     git rsync ca-certificates curl \
     librsvg2-bin imagemagick \
     python3 python3-pil \
